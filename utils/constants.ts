@@ -4,6 +4,6 @@ export const HOUR = 60 * MINUTE;
 export const DAY = 24 * HOUR;
 export const CIRCLE_360 = 360 as const;
 
-export const CARDINAL_POINTS = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"] as const;
-export const CARDINAL_SYMBOLS = ["⮝", "⬈", "⮞", "⬊", "⮟", "⬋", "⮜", "⬉"] as const;
+export const CARDINAL_POINTS = ["S", "SO", "O", "NO", "N", "NE", "E", "SE"] as const;
+export const CARDINAL_SYMBOLS = ["⮟", "⬋", "⮜", "⬉", "⮝", "⬈", "⮞", "⬊"] as const;
 export const STRENGTH_SYMBOLS = ["🟩", "🟨", "🟧", "🟥"] as const;

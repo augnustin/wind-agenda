@@ -24,7 +24,7 @@ export const isBefore = (date1: Date, date2: Date = new Date()) => getMSInterval
 export const isAfter = (date1: Date, date2: Date = new Date()) => getMSInterval(date2, date1) > 0;
 
 const generateSymbols = (weatherDataGroup: WeatherDatum[], { strongWindSpeed, maxWindSpeed }): string[] => {
-  const [GREEN, ...ABOVE] = STRENGTH_SYMBOLS;
+  const [GREEN, ...ABOVE] = STRENGTH_SYMBOLS;  
 
   return weatherDataGroup.map(({ wind, direction }) => {
     const strongWindRatioIndex = Math.floor(
@@ -47,16 +47,21 @@ export const generateCalendar = (
     const start = weatherDataGroup.at(0).time;
     const end = addHour(weatherDataGroup.at(-1).time);
     const winds = weatherDataGroup.map(({ wind }) => wind);
+    const guts = weatherDataGroup.map(({guts}) => guts).filter(v => v);
     const minWind = min(winds);
     const maxWind = max(winds);
     const avgWind = avg(winds);
+    const minGuts = min(guts);
+    const maxGuts = max(guts);
+    const avgGuts = avg(guts);
 
     cal.createEvent({
       start,
       end,
       summary: avgWind >= preferences.strongWindSpeed ? "🌬️🌬️ Ça souffle fort !!" : "🌬️ Ça souffle !",
       description: [
-        `Entre ${minWind.toFixed(0)} et ${maxWind.toFixed(0)} nœuds établis, ${avgWind.toFixed(0)} nœuds en moyenne.`,
+        `Établis entre ${minWind.toFixed(0)} et ${maxWind.toFixed(0)} nœuds, ${avgWind.toFixed(0)} nœuds en moyenne`,
+        `Rafales entre ${minGuts.toFixed(0)} et ${maxGuts.toFixed(0)} nœuds, ${avgGuts.toFixed(0)} nœuds en moyenne.`,
         `Évolution : ${generateSymbols(weatherDataGroup, preferences).join("")}`,
         `Détails: https://www.windy.com/${lat}/${lng}?arome,${getDate(start)},${lat},${lng},11`,
       ].join("\n\n"),

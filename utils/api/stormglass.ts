@@ -1,8 +1,10 @@
-import type { Coords, StormglassData, WeatherDatum } from "./types";
-import { DAY } from "./constants";
-import { read, write, lastModifiedAt } from "./cache";
-import { meterPerSecondToKnots } from "./geo";
-import { getMSInterval } from "./calendar";
+import type { Coords, StormglassData, WeatherDatum } from "../types";
+import { DAY } from "../constants";
+import { read, write, lastModifiedAt } from "../cache";
+import { meterPerSecondToKnots } from "../geo";
+import { getMSInterval } from "../calendar";
+
+// Deprecated, using openmeteo preferably
 
 const { STORMGLASS_API_URL, STORMGLASS_API_KEY } = process.env;
 
@@ -45,7 +47,7 @@ const formatStormglassAPI = (result: StormglassData): WeatherDatum[] => {
   }));
 };
 
-export const fetchStormglassAPIWithCache = async (coords: Coords, forceRefresh = false): Promise<StormglassData> => {
+export const fetchRawAPI = async (coords: Coords, forceRefresh = false): Promise<StormglassData> => {
   const lastModified = await lastModifiedAt(coordsToCacheFileName(coords));
   if (forceRefresh || !lastModified || getMSInterval(lastModified) > DAY) {
     console.info(new Date(), "New API call");
@@ -55,6 +57,6 @@ export const fetchStormglassAPIWithCache = async (coords: Coords, forceRefresh =
   return (await read(coordsToCacheFileName(coords))) as StormglassData;
 };
 
-export const fetchFormattedStormglassAPI = async (coords: Coords, forceRefresh: boolean): Promise<WeatherDatum[]> => {
-  return formatStormglassAPI(await fetchStormglassAPIWithCache(coords, forceRefresh));
+export const fetchAPI = async (coords: Coords, forceRefresh: boolean): Promise<WeatherDatum[]> => {
+  return formatStormglassAPI(await fetchRawAPI(coords, forceRefresh));
 };

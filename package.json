@@ -4,13 +4,16 @@
   "author": "Augustin Riedinger",
   "license": "MIT",
   "scripts": {
-    "back": "nodemon --ignore ./cache --ignore ./front",
+    "back": "nodemon --ignore ./cache --ignore ./front --exec ts-node index.ts",
     "front": "parcel serve front/index.html --dist-dir dist",
-    "start": "yarn install && parcel build front/index.html --public-url $HOST --dist-dir dist && ts-node index.ts"
+    "start": "yarn install && parcel build front/index.html --dist-dir dist --public-url $HOST && ts-node index.ts"
   },
   "dependencies": {
-    "@parcel/transformer-sass": "2.9.3",
-    "@types/node": "^20.6.0",
+    "@babel/runtime": "^7.26.0",
+    "@parcel/packager-raw-url": "2.13.0",
+    "@parcel/transformer-sass": "2.13.0",
+    "@parcel/transformer-webmanifest": "2.13.0",
+    "@types/node": "^22.9.0",
     "bootstrap": "^5.3.2",
     "bootstrap-icons": "^1.11.1",
     "express": "^4.18.2",
@@ -28,8 +31,6 @@
     "styled-components": "^6.0.8",
     "suncalc": "^1.9.0",
     "ts-node": "^10.9.1",
-    "typescript": "^5.2.2",
-    "@parcel/packager-raw-url": "2.9.3",
-    "@parcel/transformer-webmanifest": "2.9.3"
+    "typescript": "^5.2.2"
   }
 }
