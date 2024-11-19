@@ -9,6 +9,7 @@ export const fetchRawAPI = async (coords: Coords, _forceRefresh = false): Promis
     longitude: coords.lng.toString(),
     hourly: ["wind_speed_10m", 'wind_direction_10m', "wind_gusts_10m"].join(','),
     wind_speed_unit: "kn",
+    forecast_days: "14",
     // models: "auto", // Make it customizable?
   }).toString()
   }`;
