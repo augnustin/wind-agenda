@@ -1,7 +1,7 @@
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { app } from "../app";
-import { openMeteoResponse, stubFetch } from "./helpers";
+import { openMeteoResponse, openMeteoSnowResponse, stubFetch } from "./helpers";
 
 // Two windy daytime sessions in the summer, separated by a calm hour
 const WINDY_FORECAST = openMeteoResponse("2026-06-21T08:00Z", [18, 20, 22, 20, 5, 26, 28, 30, 28]);
@@ -66,6 +66,51 @@ describe("HTTP API", () => {
 
     stubFetch(WINDY_FORECAST);
     expect((await request(app).get("/cal?lat=47.6&lng=-3.1")).status).toBe(200);
+  });
+
+  describe("GET /cal?type=snow", () => {
+    // Two snowfall episodes, 6 cm then 24 cm
+    const SNOWY_FORECAST = openMeteoSnowResponse("2026-12-10T00:00Z", [2, 2, 2, 0, 0, 0, 0, 0, 8, 8, 8]);
+
+    it("returns a snow calendar from the snow forecast", async () => {
+      const fetchMock = stubFetch(SNOWY_FORECAST);
+      const res = await request(app).get("/cal?lat=45.3&lng=6.58&type=snow");
+      expect(res.status).toBe(200);
+      expect(res.text).toContain("X-WR-CALNAME:Snow Agenda");
+      expect(res.text.match(/BEGIN:VEVENT/g)).toHaveLength(2);
+      expect(res.text).toContain("SUMMARY:❄️ Neige : 6 cm");
+      expect(res.text).toContain("SUMMARY:❄️❄️ Grosse chute : 24 cm !");
+      expect(new URL(fetchMock.mock.calls[0][0]).searchParams.get("hourly")).toContain("snowfall");
+    });
+
+    it("ignores the wind preferences", async () => {
+      stubFetch(SNOWY_FORECAST);
+      const res = await request(app).get("/cal?lat=45.3&lng=6.58&type=snow&min=99&strong=100&max=101");
+      expect(res.status).toBe(200);
+      expect(res.text.match(/BEGIN:VEVENT/g)).toHaveLength(2);
+    });
+
+    it("keeps wind as the default and explicit type", async () => {
+      for (const query of ["", "&type=", "&type=wind"]) {
+        const fetchMock = stubFetch(WINDY_FORECAST);
+        const res = await request(app).get(`/cal?lat=47.6&lng=-3.1${query}`);
+        expect(res.text).toContain("X-WR-CALNAME:Wind Agenda");
+        expect(new URL(fetchMock.mock.calls[0][0]).searchParams.get("hourly")).toContain("wind_speed_10m");
+      }
+    });
+
+    it.each(["rain", "SNOW"])("rejects type=%s with 400", async (type) => {
+      const fetchMock = stubFetch(SNOWY_FORECAST);
+      const res = await request(app).get(`/cal?lat=45.3&lng=6.58&type=${type}`);
+      expect(res.status).toBe(400);
+      expect(res.text).toBe("type must be one of: wind, snow");
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it("answers 502 when the weather API fails", async () => {
+      stubFetch({ error: true, reason: "Internal error" }, 500);
+      expect((await request(app).get("/cal?lat=45.3&lng=6.58&type=snow")).status).toBe(502);
+    });
   });
 
   describe("GET /cal?healthcheck", () => {

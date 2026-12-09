@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { fetchAPI, fetchRawAPI } from "../../utils/api/openmeteo";
-import { SPOT } from "../helpers";
+import { fetchAPI, fetchRawAPI, fetchRawSnowAPI, fetchSnowAPI } from "../../utils/api/openmeteo";
+import { ALPS, SPOT } from "../helpers";
 
 // Runs against the real Open-Meteo API (nightly in CI) to detect format or availability changes.
 describe("Open-Meteo contract", () => {
@@ -27,3 +27,24 @@ describe("Open-Meteo contract", () => {
     expect(data[0].time.toISOString().slice(0, 10)).toBe(new Date().toISOString().slice(0, 10));
   });
 });
+
+describe("Open-Meteo snow contract", () => {
+  it("still returns the snow fields and units we rely on", async () => {
+    const raw = await fetchRawSnowAPI(ALPS);
+    expect(raw.hourly_units).toMatchObject({ snowfall: "cm", snow_depth: "m", temperature_2m: "°C", freezing_level_height: "m" });
+    expect(raw.elevation).toBeGreaterThan(1500); // high-altitude Alpine spot
+  });
+
+  it("returns 14 days of plausible snow data", async () => {
+    const { hours } = await fetchSnowAPI(ALPS);
+    expect(hours).toHaveLength(14 * 24);
+    hours.forEach(({ snowfall, snowDepth, temperature, freezingLevel }) => {
+      expect(snowfall).toBeGreaterThanOrEqual(0);
+      expect(snowfall).toBeLessThan(20); // cm per hour
+      if (snowDepth !== undefined) expect(snowDepth).toBeGreaterThanOrEqual(0);
+      expect(temperature).toBeTypeOf("number");
+      expect(freezingLevel).toBeGreaterThanOrEqual(0);
+    });
+  });
+});
+

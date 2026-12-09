@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { fetchAPI, fetchRawAPI } from "../utils/api/openmeteo";
-import { openMeteoResponse, SPOT, stubFetch } from "./helpers";
+import { fetchAPI, fetchRawAPI, fetchSnowAPI } from "../utils/api/openmeteo";
+import { ALPS, ALPS_ELEVATION, openMeteoResponse, openMeteoSnowResponse, SPOT, stubFetch } from "./helpers";
 
 describe("Open-Meteo client", () => {
   it("requests hourly wind in knots, with UTC times", async () => {
@@ -50,3 +50,42 @@ describe("Open-Meteo client", () => {
     await expect(fetchAPI(SPOT)).rejects.toThrow("fetch failed");
   });
 });
+
+describe("Open-Meteo snow client", () => {
+  it("requests snowfall, snow depth, temperature and freezing level", async () => {
+    const fetchMock = stubFetch(openMeteoSnowResponse("2026-12-10T00:00Z", [1]));
+    await fetchSnowAPI(ALPS);
+    const params = Object.fromEntries(new URL(fetchMock.mock.calls[0][0]).searchParams);
+    expect(params).toMatchObject({
+      latitude: "45.3",
+      longitude: "6.58",
+      hourly: "snowfall,snow_depth,temperature_2m,freezing_level_height",
+      timezone: "GMT",
+    });
+    expect(params).not.toHaveProperty("wind_speed_unit");
+  });
+
+  it("parses times as UTC, snow depth in cm, and keeps the spot elevation", async () => {
+    stubFetch(openMeteoSnowResponse("2026-12-10T09:00Z", [1.5], { temperature: -5, freezingLevel: 1200, snowDepth: 40 }));
+    expect(await fetchSnowAPI(ALPS)).toEqual({
+      elevation: ALPS_ELEVATION,
+      hours: [{ time: new Date("2026-12-10T09:00Z"), snowfall: 1.5, snowDepth: 41.5, temperature: -5, freezingLevel: 1200 }],
+    });
+  });
+
+  it("handles missing snowfall or snow depth values", async () => {
+    const response = openMeteoSnowResponse("2026-12-10T09:00Z", [1]);
+    response.hourly.snowfall = [null];
+    response.hourly.snow_depth = [null];
+    stubFetch(response);
+    const [hour] = (await fetchSnowAPI(ALPS)).hours;
+    expect(hour.snowfall).toBe(0);
+    expect(hour.snowDepth).toBeUndefined();
+  });
+
+  it("reports Open-Meteo errors like the wind client", async () => {
+    stubFetch({ error: true, reason: "Cannot initialize" }, 400);
+    await expect(fetchSnowAPI(ALPS)).rejects.toThrow("Open-Meteo API error (HTTP 400): Cannot initialize");
+  });
+});
+
