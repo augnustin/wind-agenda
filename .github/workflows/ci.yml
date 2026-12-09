@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - run: yarn install --non-interactive
+      - run: yarn install --frozen-lockfile --non-interactive
       - run: yarn test
         env:
           TZ: ${{ matrix.tz }}
@@ -32,5 +32,5 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - run: yarn install --non-interactive
+      - run: yarn install --frozen-lockfile --non-interactive
       - run: yarn test:contract
