@@ -32,10 +32,10 @@
   &:before {
     background-image: url("../assets/img/windsurf.jpg");
     background-size: cover;
+    z-index: -2;
     @include media-breakpoint-down("md") {
       background-position: -10rem;
     }
-    z-index: -2;
   }
 
   &:after {
