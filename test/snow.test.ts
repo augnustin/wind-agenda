@@ -57,7 +57,8 @@ describe("generateSnowCalendar", () => {
     expect(ics).toContain("Cumul : 5 cm de neige fraîche en 3 h, jusqu'à 2,5 cm/h");
     expect(ics).toContain("Neige au sol estimée après la chute : 55 cm");
     expect(ics).toContain("Températures : -4 °C pendant la chute");
-    expect(ics).toContain("https://www.windy.com/-Snow-accumulation-snowAccu?snowAccu,45.3,6.58,11");
+    // Precipitation type map at the start of the snowfall (09:00 UTC)
+    expect(ics).toContain("Détails: https://www.windy.com/fr/-Menu/menu?ptype,2026-12-10-09,45.3,6.58,9");
   });
 
   it("omits snow depth when the model does not provide it", () => {

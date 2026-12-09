@@ -51,6 +51,10 @@ const dailyTotals = (episode: SnowDatum[], timeZone: string): [string, number][]
   return Array.from(totals);
 };
 
+/** Windy precipitation type map (rain / snow / mix) at the start of the snowfall: time as YYYY-MM-DD-HH, in UTC */
+const windyLink = (start: Date, { lat, lng }: Coords) =>
+  `https://www.windy.com/fr/-Menu/menu?ptype,${start.toISOString().slice(0, 13).replace("T", "-")},${lat},${lng},9`;
+
 const describeSnowfall = (episode: SnowDatum[], { lat, lng }: Coords, elevation: number, timeZone: string): string[] => {
   const snowfalls = episode.map(({ snowfall }) => snowfall);
   const total = sum(snowfalls);
@@ -78,7 +82,7 @@ const describeSnowfall = (episode: SnowDatum[], { lat, lng }: Coords, elevation:
   if (max(freezingLevels) - RAIN_SNOW_LINE_BELOW_FREEZING_LEVEL > elevation) {
     lines.push("⚠️ Pluie possible par moments à cette altitude");
   }
-  lines.push(`Détails: https://www.windy.com/-Snow-accumulation-snowAccu?snowAccu,${lat},${lng},11`);
+  lines.push(`Détails: ${windyLink(new Date(episode.at(0).time.getTime() - HOUR), { lat, lng })}`);
   return lines;
 };
 
