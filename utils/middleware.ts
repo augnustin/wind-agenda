@@ -19,7 +19,7 @@ const parseQueryParams = ({ lat, lng, refresh, min, strong, max }: QueryParams):
 
 export const queryParamsCheck = (req: Request, res: Response, next: NextFunction) => {
   const parsedQueryParams = parseQueryParams(req.query);
-  if (!isLatitude(parsedQueryParams.coords.lat) && !isLongitude(parsedQueryParams.coords.lat)) {
+  if (!isLatitude(parsedQueryParams.coords.lat) || !isLongitude(parsedQueryParams.coords.lng)) {
     return res.status(400).send("lat & lng query parameters missing or malformed");
   }
   res.locals = parsedQueryParams;

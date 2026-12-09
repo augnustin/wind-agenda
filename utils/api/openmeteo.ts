@@ -10,17 +10,23 @@ export const fetchRawAPI = async (coords: Coords, _forceRefresh = false): Promis
     hourly: ["wind_speed_10m", 'wind_direction_10m', "wind_gusts_10m"].join(','),
     wind_speed_unit: "kn",
     forecast_days: "14",
+    timezone: "GMT", // Times come back without offset: keep them UTC and parse them as such
     // models: "auto", // Make it customizable?
   }).toString()
   }`;
-  return (await fetch(url)).json()
+  const response = await fetch(url);
+  const result = await response.json().catch(() => null);
+  if (!response.ok || !result || result.error || !result.hourly) {
+    throw new Error(`Open-Meteo API error (HTTP ${response.status}): ${result?.reason ?? "unexpected response"}`);
+  }
+  return result;
 };
 
 const formatOpenMeteoAPI = (result: OpenMeteoData): WeatherDatum[] => {
   const {time, wind_speed_10m, wind_direction_10m, wind_gusts_10m} = result.hourly;
 
   return time.map((hour, index) => ({
-    time: new Date(hour),
+    time: new Date(`${hour}Z`),
     wind: wind_speed_10m[index],
     guts: wind_gusts_10m[index],
     direction: wind_direction_10m[index],

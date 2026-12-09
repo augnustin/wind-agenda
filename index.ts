@@ -1,4 +1,4 @@
-import express, { Express, Request, Response } from "express";
+import express, { Express, NextFunction, Request, RequestHandler, Response } from "express";
 import cron from "node-cron";
 
 import { queryParamsCheck } from "./utils/middleware";
@@ -18,23 +18,34 @@ cron.schedule("0 0 * * *", async () => {
   }
 });
 
+// Express 4 does not catch rejected promises: forward them to the error handler instead of crashing the process
+const asyncHandler =
+  (handler: (req: Request, res: Response) => Promise<unknown>): RequestHandler =>
+  (req, res, next) =>
+    handler(req, res).catch(next);
+
 const app: Express = express();
 
 app.use(express.static("dist"));
 
-app.get("/json", queryParamsCheck, async (_req: Request, res: Response) => {
+app.get("/json", queryParamsCheck, asyncHandler(async (_req: Request, res: Response) => {
   res.json(await fetchOpenMeteoAPI(res.locals.coords, res.locals.forceRefresh));
-});
+}));
 
-app.get("/raw", queryParamsCheck, async (_req: Request, res: Response) => {
+app.get("/raw", queryParamsCheck, asyncHandler(async (_req: Request, res: Response) => {
   res.json(await fetchOpenMeteoRawAPI(res.locals.coords, res.locals.forceRefresh));
-});
+}));
 
-app.get("/cal", queryParamsCheck, async (req: Request, res: Response) => {
+app.get("/cal", queryParamsCheck, asyncHandler(async (req: Request, res: Response) => {
   const weatherData = await fetchOpenMeteoAPI(res.locals.coords, res.locals.forceRefresh);
   const weatherDataGroups = extractWindIntervals(weatherData, res.locals.coords, res.locals.preferences);
   const iCal = generateCalendar(weatherDataGroups, res.locals.coords, res.locals.preferences).toString();
   res.set({ "content-type": `text/${IS_PRODUCTION ? "calendar" : "plain"}; charset=utf-8` }).end(iCal);
+}));
+
+app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
+  console.error(err);
+  res.status(502).send("Weather forecast temporarily unavailable");
 });
 
 app.listen(PORT, () => {

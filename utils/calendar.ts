@@ -1,5 +1,4 @@
 import ical from "ical-generator";
-import { find as findTZ } from "geo-tz";
 import type { Coords, WeatherDatum, UserPreferences } from "./types";
 import { STRENGTH_SYMBOLS } from "./constants";
 import { directionToCardinalSymbol } from "./geo";
@@ -41,7 +40,9 @@ export const generateCalendar = (
   { lat, lng }: Coords,
   preferences: UserPreferences
 ) => {
-  const cal = ical({ name: "Wind Agenda", timezone: findTZ(lat, lng).at(0) });
+  // No calendar timezone: without a VTIMEZONE generator, ical-generator would print UTC clock times
+  // as floating local times. Plain UTC (…Z) dates are converted correctly by every calendar app.
+  const cal = ical({ name: "Wind Agenda" });
 
   weatherDataGroups.forEach((weatherDataGroup) => {
     const start = weatherDataGroup.at(0).time;
