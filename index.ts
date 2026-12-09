@@ -26,6 +26,11 @@ const asyncHandler =
 
 const app: Express = express();
 
+// Liveness probe for Docker and uptime monitors: cheap, does not call the weather API
+app.get("/health", (_req: Request, res: Response) => {
+  res.json({ status: "ok", uptime: Math.round(process.uptime()) });
+});
+
 app.use(express.static("dist"));
 
 app.get("/json", queryParamsCheck, asyncHandler(async (_req: Request, res: Response) => {
