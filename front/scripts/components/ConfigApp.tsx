@@ -73,7 +73,8 @@ const App = () => {
         </button>
       </div>
       <div className="text-center my-5">
-        <h6 className="mb-4">Bravo, c'est terminé !</h6>
+        <h6 className="mb-5">Bravo, c'est terminé !</h6>
+        <h4 className="mb-3">FAQ</h4>
         <Faq />
       </div>
     </div>
