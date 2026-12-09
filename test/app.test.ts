@@ -67,4 +67,32 @@ describe("HTTP API", () => {
     stubFetch(WINDY_FORECAST);
     expect((await request(app).get("/cal?lat=47.6&lng=-3.1")).status).toBe(200);
   });
+
+  describe("GET /cal?healthcheck", () => {
+    // 14 days of light wind starting today, like a real Open-Meteo answer
+    const today = `${new Date().toISOString().slice(0, 10)}T00:00Z`;
+    const HEALTHY_FORECAST = openMeteoResponse(today, Array(14 * 24).fill(10));
+
+    it("answers 200 without coordinates when Open-Meteo works", async () => {
+      const fetchMock = stubFetch(HEALTHY_FORECAST);
+      const res = await request(app).get("/cal?healthcheck");
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({ status: "ok", openMeteo: "ok", forecastHours: 336, events: 0 });
+      expect(res.headers["cache-control"]).toBe("no-store");
+      expect(fetchMock).toHaveBeenCalledOnce();
+    });
+
+    it.each([
+      ["an error", () => stubFetch({ error: true, reason: "Internal error" }, 500), "Internal error"],
+      ["a network failure", () => vi.stubGlobal("fetch", () => Promise.reject(new TypeError("fetch failed"))), "fetch failed"],
+      ["a truncated forecast", () => stubFetch(openMeteoResponse(today, [10, 10])), "Forecast too short"],
+      ["a stale forecast", () => stubFetch(openMeteoResponse("2026-01-01T00:00Z", Array(336).fill(10))), "Stale forecast"],
+    ])("answers 503 when Open-Meteo returns %s", async (_label, setup, error) => {
+      setup();
+      const res = await request(app).get("/cal?healthcheck");
+      expect(res.status).toBe(503);
+      expect(res.body.status).toBe("error");
+      expect(res.body.error).toContain(error);
+    });
+  });
 });

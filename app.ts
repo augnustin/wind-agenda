@@ -4,6 +4,7 @@ import { queryParamsCheck } from "./utils/middleware";
 import { fetchRawAPI as fetchOpenMeteoRawAPI, fetchAPI as fetchOpenMeteoAPI } from "./utils/api/openmeteo";
 import { generateCalendar } from "./utils/calendar";
 import { extractWindIntervals } from "./utils/geo";
+import { DAY } from "./utils/constants";
 
 const IS_PRODUCTION = process.env.NODE_ENV === "production";
 
@@ -30,7 +31,39 @@ app.get("/raw", queryParamsCheck, asyncHandler(async (_req: Request, res: Respon
   res.json(await fetchOpenMeteoRawAPI(res.locals.coords, res.locals.forceRefresh));
 }));
 
-app.get("/cal", queryParamsCheck, asyncHandler(async (req: Request, res: Response) => {
+// End-to-end probe for uptime monitors (GET /cal?healthcheck): runs the real /cal pipeline on a reference spot,
+// so a 200 through the public URL proves nginx, this server and Open-Meteo all work. Answers 503 otherwise.
+const HEALTHCHECK_COORDS = { lat: 47.6, lng: -3.1 };
+const HEALTHCHECK_PREFERENCES = { minWindSpeed: 15, strongWindSpeed: 25, maxWindSpeed: 50 };
+
+const calHealthcheck: RequestHandler = async (req, res, next) => {
+  if (req.query.healthcheck === undefined) return next();
+
+  const startedAt = Date.now();
+  res.set({ "cache-control": "no-store" });
+  try {
+    const weatherData = await fetchOpenMeteoAPI(HEALTHCHECK_COORDS);
+    // Fail on stale or truncated forecasts too, not just on errors
+    if (weatherData.length < 7 * 24) throw new Error(`Forecast too short: ${weatherData.length} hours`);
+    if (Date.now() - weatherData[0].time.getTime() > DAY) throw new Error(`Stale forecast: starts ${weatherData[0].time.toISOString()}`);
+    const groups = extractWindIntervals(weatherData, HEALTHCHECK_COORDS, HEALTHCHECK_PREFERENCES);
+    const iCal = generateCalendar(groups, HEALTHCHECK_COORDS, HEALTHCHECK_PREFERENCES).toString();
+    if (!iCal.startsWith("BEGIN:VCALENDAR")) throw new Error("Calendar generation failed");
+
+    res.json({
+      status: "ok",
+      openMeteo: "ok",
+      forecastHours: weatherData.length,
+      events: groups.length,
+      durationMs: Date.now() - startedAt,
+    });
+  } catch (err) {
+    console.error("Healthcheck failed:", err);
+    res.status(503).json({ status: "error", error: (err as Error).message, durationMs: Date.now() - startedAt });
+  }
+};
+
+app.get("/cal", calHealthcheck, queryParamsCheck, asyncHandler(async (req: Request, res: Response) => {
   const weatherData = await fetchOpenMeteoAPI(res.locals.coords, res.locals.forceRefresh);
   const weatherDataGroups = extractWindIntervals(weatherData, res.locals.coords, res.locals.preferences);
   const iCal = generateCalendar(weatherDataGroups, res.locals.coords, res.locals.preferences).toString();
