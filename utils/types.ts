@@ -18,12 +18,17 @@ export type QueryParams = {
   min?: string;
   max?: string;
   strong?: string;
+  type?: string;
 };
+
+export const CALENDAR_TYPES = ["wind", "snow"] as const;
+export type CalendarType = (typeof CALENDAR_TYPES)[number];
 
 export type ParsedQueryParams = {
   coords: Coords;
   preferences: UserPreferences;
   forceRefresh: boolean;
+  type: CalendarType;
 };
 
 export type StormglassData = {
@@ -74,3 +79,33 @@ export type WeatherDatum = {
 };
 
 export type CardinalSymbol = (typeof CARDINAL_SYMBOLS)[number];
+
+export type OpenMeteoSnowData = Omit<OpenMeteoData, "hourly_units" | "hourly"> & {
+  hourly_units: {
+    time: string;
+    snowfall: string; // cm
+    snow_depth: string; // m
+    temperature_2m: string; // °C
+    freezing_level_height: string; // m
+  };
+  hourly: {
+    time: string[];
+    snowfall: (number | null)[]; // accumulated over the preceding hour
+    snow_depth: (number | null)[];
+    temperature_2m: number[];
+    freezing_level_height: number[];
+  };
+};
+
+export type SnowDatum = {
+  time: Date; // end of the hour: snowfall is what fell during the preceding hour
+  snowfall: number; // cm
+  snowDepth?: number; // cm on the ground, when the model provides it
+  temperature: number; // °C
+  freezingLevel: number; // m
+};
+
+export type SnowForecast = {
+  elevation: number; // m, of the forecast point
+  hours: SnowDatum[];
+};

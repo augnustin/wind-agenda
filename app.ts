@@ -1,10 +1,12 @@
 import express, { Express, NextFunction, Request, RequestHandler, Response } from "express";
 
 import { queryParamsCheck } from "./utils/middleware";
-import { fetchRawAPI as fetchOpenMeteoRawAPI, fetchAPI as fetchOpenMeteoAPI } from "./utils/api/openmeteo";
+import { fetchRawAPI as fetchOpenMeteoRawAPI, fetchAPI as fetchOpenMeteoAPI, fetchSnowAPI } from "./utils/api/openmeteo";
 import { generateCalendar } from "./utils/calendar";
 import { extractWindIntervals } from "./utils/geo";
 import { DAY } from "./utils/constants";
+import { extractSnowfalls, generateSnowCalendar } from "./utils/snow";
+import type { Coords, ParsedQueryParams } from "./utils/types";
 
 const IS_PRODUCTION = process.env.NODE_ENV === "production";
 
@@ -63,10 +65,20 @@ const calHealthcheck: RequestHandler = async (req, res, next) => {
   }
 };
 
+const windCalendar = async ({ coords, preferences, forceRefresh }: ParsedQueryParams) => {
+  const weatherData = await fetchOpenMeteoAPI(coords, forceRefresh);
+  const weatherDataGroups = extractWindIntervals(weatherData, coords, preferences);
+  return generateCalendar(weatherDataGroups, coords, preferences).toString();
+};
+
+// Wind preferences (min, strong, max) do not apply to snow
+const snowCalendar = async (coords: Coords) => {
+  const forecast = await fetchSnowAPI(coords);
+  return generateSnowCalendar(extractSnowfalls(forecast.hours), coords, forecast).toString();
+};
+
 app.get("/cal", calHealthcheck, queryParamsCheck, asyncHandler(async (req: Request, res: Response) => {
-  const weatherData = await fetchOpenMeteoAPI(res.locals.coords, res.locals.forceRefresh);
-  const weatherDataGroups = extractWindIntervals(weatherData, res.locals.coords, res.locals.preferences);
-  const iCal = generateCalendar(weatherDataGroups, res.locals.coords, res.locals.preferences).toString();
+  const iCal = res.locals.type === "snow" ? await snowCalendar(res.locals.coords) : await windCalendar(res.locals);
   res.set({ "content-type": `text/${IS_PRODUCTION ? "calendar" : "plain"}; charset=utf-8` }).end(iCal);
 }));
 
