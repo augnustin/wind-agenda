@@ -6,7 +6,10 @@
   "scripts": {
     "back": "nodemon --ignore ./cache --ignore ./front --exec ts-node index.ts",
     "front": "parcel serve front/index.html --dist-dir dist",
-    "start": "yarn install && parcel build front/index.html --dist-dir dist --public-url $HOST && ts-node index.ts"
+    "start": "yarn install && parcel build front/index.html --dist-dir dist --public-url $HOST && ts-node index.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:contract": "CONTRACT=1 vitest run"
   },
   "dependencies": {
     "@babel/runtime": "^7.26.0",
@@ -32,5 +35,10 @@
     "suncalc": "^1.9.0",
     "ts-node": "^10.9.1",
     "typescript": "^5.2.2"
+  },
+  "devDependencies": {
+    "@types/supertest": "6.0.3",
+    "supertest": "7.1.4",
+    "vitest": "3.2.4"
   }
 }

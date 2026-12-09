@@ -1,11 +1,18 @@
 services:
   app:
-    image: node:latest
+    image: node:22
     command: yarn start
     working_dir: /app
+    restart: unless-stopped
     volumes:
       - .:/app
     ports:
       - ${PORT}:${PORT}
     env_file:
       - .env
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:' + process.env.PORT + '/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 1m
+      timeout: 10s
+      retries: 3
+      start_period: 3m # yarn install + parcel build run at startup

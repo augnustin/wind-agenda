@@ -1,14 +1,9 @@
-import express, { Express, Request, Response } from "express";
 import cron from "node-cron";
 
-import { queryParamsCheck } from "./utils/middleware";
-import { fetchRawAPI as fetchOpenMeteoRawAPI, fetchAPI as fetchOpenMeteoAPI } from "./utils/api/openmeteo";
-import { generateCalendar } from "./utils/calendar";
+import { app } from "./app";
 import { reset } from "./utils/cache";
-import { extractWindIntervals } from "./utils/geo";
 
 const PORT = process.env.PORT || 3000;
-const IS_PRODUCTION = process.env.NODE_ENV === "production";
 
 cron.schedule("0 0 * * *", async () => {
   console.info("Reseting cache files");
@@ -16,25 +11,6 @@ cron.schedule("0 0 * * *", async () => {
   if (deletedFiles.length) {
     console.info(`${deletedFiles} deleted`);
   }
-});
-
-const app: Express = express();
-
-app.use(express.static("dist"));
-
-app.get("/json", queryParamsCheck, async (_req: Request, res: Response) => {
-  res.json(await fetchOpenMeteoAPI(res.locals.coords, res.locals.forceRefresh));
-});
-
-app.get("/raw", queryParamsCheck, async (_req: Request, res: Response) => {
-  res.json(await fetchOpenMeteoRawAPI(res.locals.coords, res.locals.forceRefresh));
-});
-
-app.get("/cal", queryParamsCheck, async (req: Request, res: Response) => {
-  const weatherData = await fetchOpenMeteoAPI(res.locals.coords, res.locals.forceRefresh);
-  const weatherDataGroups = extractWindIntervals(weatherData, res.locals.coords, res.locals.preferences);
-  const iCal = generateCalendar(weatherDataGroups, res.locals.coords, res.locals.preferences).toString();
-  res.set({ "content-type": `text/${IS_PRODUCTION ? "calendar" : "plain"}; charset=utf-8` }).end(iCal);
 });
 
 app.listen(PORT, () => {

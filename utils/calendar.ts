@@ -1,15 +1,10 @@
 import ical from "ical-generator";
-import { find as findTZ } from "geo-tz";
 import type { Coords, WeatherDatum, UserPreferences } from "./types";
-import { STRENGTH_SYMBOLS } from "./constants";
+import { HOUR, STRENGTH_SYMBOLS } from "./constants";
 import { directionToCardinalSymbol } from "./geo";
 import { min, max, avg, mode } from "./array";
 
-const addHour = (date: Date): Date => {
-  const result = date;
-  result.setHours(result.getHours() + 1);
-  return result;
-};
+const addHour = (date: Date): Date => new Date(date.getTime() + HOUR);
 
 const zeroPad = (num: number, places: number): string => String(num).padStart(places, "0");
 
@@ -27,8 +22,10 @@ const generateSymbols = (weatherDataGroup: WeatherDatum[], { strongWindSpeed, ma
   const [GREEN, ...ABOVE] = STRENGTH_SYMBOLS;  
 
   return weatherDataGroup.map(({ wind, direction }) => {
-    const strongWindRatioIndex = Math.floor(
-      (ABOVE.length * (wind - strongWindSpeed)) / (maxWindSpeed - strongWindSpeed)
+    // Clamped: wind == maxWindSpeed would otherwise index one past the last symbol
+    const strongWindRatioIndex = Math.min(
+      ABOVE.length - 1,
+      Math.floor((ABOVE.length * (wind - strongWindSpeed)) / (maxWindSpeed - strongWindSpeed))
     );
     const strengthSymbol = wind < strongWindSpeed ? GREEN : ABOVE[strongWindRatioIndex];
     const directionSymbol = directionToCardinalSymbol(direction);
@@ -41,7 +38,9 @@ export const generateCalendar = (
   { lat, lng }: Coords,
   preferences: UserPreferences
 ) => {
-  const cal = ical({ name: "Wind Agenda", timezone: findTZ(lat, lng).at(0) });
+  // No calendar timezone: without a VTIMEZONE generator, ical-generator would print UTC clock times
+  // as floating local times. Plain UTC (…Z) dates are converted correctly by every calendar app.
+  const cal = ical({ name: "Wind Agenda" });
 
   weatherDataGroups.forEach((weatherDataGroup) => {
     const start = weatherDataGroup.at(0).time;
