@@ -2,6 +2,7 @@ import type { Coords, WeatherDatum, OpenMeteoData } from "../types";
 import { URLSearchParams } from "url"
 
 const { OPENMETEO_API_URL } = process.env;
+const TIMEOUT_MS = 10_000; // Calendar clients give up after ~30s: fail fast with a 502 instead
 
 export const fetchRawAPI = async (coords: Coords, _forceRefresh = false): Promise<OpenMeteoData> => {
   const url = `${OPENMETEO_API_URL}?${new URLSearchParams({
@@ -14,8 +15,16 @@ export const fetchRawAPI = async (coords: Coords, _forceRefresh = false): Promis
     // models: "auto", // Make it customizable?
   }).toString()
   }`;
-  const response = await fetch(url);
-  const result = await response.json().catch(() => null);
+  // Covers the whole exchange, body download included
+  const signal = AbortSignal.timeout(TIMEOUT_MS);
+  const timeoutError = () => new Error(`Open-Meteo API error: no response within ${TIMEOUT_MS / 1000}s`);
+  const response = await fetch(url, { signal }).catch((err) => {
+    throw signal.aborted ? timeoutError() : err;
+  });
+  const result = await response.json().catch(() => {
+    if (signal.aborted) throw timeoutError();
+    return null;
+  });
   if (!response.ok || !result || result.error || !result.hourly) {
     throw new Error(`Open-Meteo API error (HTTP ${response.status}): ${result?.reason ?? "unexpected response"}`);
   }
