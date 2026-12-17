@@ -24,6 +24,20 @@ jobs:
         env:
           TZ: ${{ matrix.tz }}
 
+  front:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    env:
+      HOST: http://localhost:3999 # absolute asset URLs, like in production
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: yarn install --frozen-lockfile --non-interactive
+      - run: yarn parcel build front/index.html --dist-dir dist --public-url $HOST
+      - run: yarn test:front # Chrome is preinstalled on GitHub runners
+
   contract:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
