@@ -10,13 +10,13 @@ const QUESTIONS: Question[] = [
         <p>Il faut chercher dans votre agenda favori la fonctionnalité "Ajouter à partir d'une URL".</p>
         <p>Par exemple sur Google dans les préférences :</p>
         <img
-          src={require("../../assets/img/import-calendar-preferences.jpg")}
+          src={new URL("../../assets/img/import-calendar-preferences.jpg", import.meta.url).toString()}
           className="img-fluid shadow my-4 rounded mx-auto d-block"
           alt="Google Agenda : ajouter un agenda à partir d'une URL depuis les préférences"
         />
         <p>ou sur l'écran principal :</p>
         <img
-          src={require("../../assets/img/import-calendar.jpg")}
+          src={new URL("../../assets/img/import-calendar.jpg", import.meta.url).toString()}
           className="img-fluid shadow my-4 rounded mx-auto d-block"
           alt="Google Agenda : ajouter un agenda à partir d'une URL depuis l'écran principal"
         />

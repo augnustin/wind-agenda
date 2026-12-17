@@ -1,8 +1,8 @@
 import L from "leaflet";
 
 const WindsurfIcon = new L.Icon({
-  iconUrl: require("../../assets/img/windsurfing.png"),
-  iconRetinaUrl: require("../../assets/img/windsurfing.png"),
+  iconUrl: new URL("../../assets/img/windsurfing.png", import.meta.url).toString(),
+  iconRetinaUrl: new URL("../../assets/img/windsurfing.png", import.meta.url).toString(),
   iconAnchor: [0, 75],
   popupAnchor: null,
   shadowUrl: null,
